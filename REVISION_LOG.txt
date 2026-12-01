@@ -1,0 +1,78 @@
+Stock Evaluator - Revision Log
+
+Date: 2026-11-05
+
+Summary of work completed:
+1. Created the initial project foundation for a Python-based stock evaluation toolkit.
+   - Added pyproject.toml for packaging and dev dependencies.
+   - Added README.md with setup and usage notes.
+   - Added .env.example and .gitignore for configuration and secret hygiene.
+   - Added base package configuration and settings model.
+
+2. Established the domain model and data layer.
+   - Added normalized market, fundamentals, and evaluation models.
+   - Added lightweight data cache and repository abstraction.
+   - Added demo provider implementation for deterministic local usage/tests.
+
+3. Implemented analytics for research-oriented evaluation.
+   - Added return metrics, moving averages, valuation, technical indicator, and risk functions.
+   - Added evaluation service to aggregate a structured summary.
+
+4. Added documentation and project requirements updates.
+   - Updated AGENT.md to include observability/logger requirements.
+   - Updated AGENT.md to include persistent database-backed history under the data layer.
+
+5. Added automated validation.
+   - Added unit tests covering analytics functions and service behavior.
+   - Ran pytest -q successfully: 9 passed.
+
+Notes:
+- The project intentionally avoids automated trading logic and investment recommendations.
+- The repository is structured to support provider abstraction, modular analytics, and explainable research output.
+- History is required to be persisted in a database-backed layer (SQLite for local prototype, PostgreSQL for multi-user deployment).
+- Logging is required to be centralized under the observability module and must avoid sensitive data leakage.
+
+Follow-up: live market data integration
+- Added yfinance as the default provider and retained the demo provider for offline use.
+- Added Yahoo Finance daily OHLCV history, company profiles, and annual financial statement normalization.
+- Added provider and retrieval-time metadata, a 15-minute price cache TTL, and explicit notes that prices are not guaranteed real-time and historical fundamentals are not point-in-time.
+- Made evaluation_date constrain the price history and report timestamp; annualized return and volatility use adjusted prices when supplied.
+- Added mocked provider tests and updated README setup/provider notes.
+- Generated uv.lock for reproducible dependency installation.
+
+Follow-up validation:
+- `uv run pytest -q`: 12 passed.
+- Ruff and mypy passed for the changed Python files.
+- Live MSFT evaluation smoke test returned Yahoo-sourced prices, company profile, and annual fundamentals.
+
+Follow-up: SQL Server evaluation history
+- Created `StockEvaluatorDB` on the current `localhost` SQL Server using Integrated authentication; existing databases were left unchanged.
+- Created `dbo.EvaluationHistory` with UTC evaluation/market-data timestamps, provider and retrieval provenance, JSON report snapshot, and a ticker/date index.
+- Added SQL Server configuration using environment variables and Microsoft ODBC Driver 18.
+- Wired evaluation results to persist to SQL Server; persistence errors are surfaced to callers.
+- Updated README and AGENT.md with SQL Server and history setup details.
+- Verified the app's Integrated-auth connection to `StockEvaluatorDB` and persisted a live MSFT evaluation; SQL Server confirmed one valid JSON history row.
+- `uv run pytest -q`: 14 passed; changed-file Ruff and mypy checks passed.
+
+Follow-up: short evaluation command
+- Added the `stock-evaluate TICKER` console command and `python -m stock_evaluator TICKER` equivalent.
+- The command uppercases the ticker, evaluates for today's date, prints the result, and reports expected failures with a non-zero exit status.
+- Added CLI tests and documented the PowerShell command in README.md.
+
+Follow-up: evaluation dashboard
+- Added a Streamlit dashboard for ticker/date input, summary metrics, price history, OHLCV detail, annual fundamentals, and provenance/methodology notes.
+- Dashboard evaluation runs only after the user submits the form and persists results through the existing SQL Server history store.
+- Added Streamlit as a dependency and documented how to launch the UI.
+- Verified dashboard formatting tests, full test suite (18 passed), Ruff, mypy, and Streamlit health endpoint (HTTP 200).
+
+Follow-up: company ticker search
+- Added a company/ticker search field at the top-right of the dashboard using Yahoo Finance search.
+- Results are restricted to unique equity symbols and display the company name and exchange before applying the selected symbol to the evaluation form.
+- Expanded ticker validation to support valid dot/hyphen share-class symbols such as BRK.B and BRK-B.
+- Added provider and UI helper tests and documented the feature.
+- Verified live search for "UnitedHealth" returned `UNH` / NYSE; the complete test suite passed (21 tests), Ruff and mypy passed, and the dashboard served successfully on port 8502.
+
+Follow-up: annual fundamentals monetary display
+- Abbreviated monetary fields in the annual fundamentals table using M for millions and B for billions, retaining currency and formatting smaller values as full amounts.
+- Added unit coverage for large, small, negative, missing, and table-rendered monetary values.
+- Focused UI tests passed (5 tests); Ruff and mypy passed.
